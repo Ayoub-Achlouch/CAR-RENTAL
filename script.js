@@ -1,4 +1,43 @@
 // ================================================================
+//  CONFIGURATION
+// ================================================================
+//
+//  HOW TO SET UP GOOGLE SHEETS AS DATABASE:
+//  -----------------------------------------
+//  1. Create a Google Sheet with these columns as headers (first row):
+//     id | name | price | year | gear | fuel | seats | status | images | description
+//
+//  2. Fill in your car data (one row per car). Images column:
+//     comma-separated URLs like: url1.jpg,url2.jpg,url3.jpg
+//
+//  3. Go to Extensions > Apps Script in your sheet
+//
+//  4. Delete any existing code and paste this:
+//
+//     function doGet() {
+//       const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Sheet1");
+//       const data = sheet.getDataRange().getValues();
+//       const headers = data.shift();
+//       const result = data.map(row => {
+//         let obj = {};
+//         headers.forEach((h, i) => { obj[h] = row[i]; });
+//         return obj;
+//       });
+//       return ContentService
+//         .createTextOutput(JSON.stringify(result))
+//         .setMimeType(ContentService.MimeType.JSON);
+//     }
+//
+//  5. Click Deploy > New Deployment > Web App
+//     - Execute as: Me
+//     - Access: Anyone
+//     - Click Deploy
+//
+//  6. Copy the Web App URL and paste it below:
+// ================================================================
+const API_URL = 'https://script.google.com/macros/s/AKfycbwJmgo3c9yxP58qE7gA3N8TQCUljCb7F1sHpO5iHdTIpaadNctVUFn87JAg06ypzf1IFg/exec';
+
+// ================================================================
 //  HOW TO CHANGE WHATSAPP NUMBER:
 //  Replace the number below with your WhatsApp number (international
 //  format, without + sign). Example: 212600000000
@@ -9,15 +48,24 @@ const WHATSAPP_NUMBER = '212600000000';
 //  STATE
 // ================================================================
 let currentLang = localStorage.getItem('carRentalLang') || 'en';
-let carsData = [];
+let allCars = [];
+let filteredCars = [];
 let currentImageIndex = 0;
 let currentCarImages = [];
+let currentCar = null;
+const imgCache = new Map();
+let searchTimer = null;
+
+// Search/filter state
+let searchQuery = '';
+let statusFilter = 'all';
+let fuelFilter = 'all';
 
 // ================================================================
 //  DOM REFS
 // ================================================================
-const $ = (sel) => document.querySelector(sel);
-const $$ = (sel) => document.querySelectorAll(sel);
+const $ = (sel, ctx) => (ctx || document).querySelector(sel);
+const $$ = (sel, ctx) => (ctx || document).querySelectorAll(sel);
 
 const navMenu = $('#navMenu');
 const navToggle = $('#navToggle');
@@ -40,6 +88,9 @@ const carSelect = $('#carSelect');
 const toast = $('#toast');
 const footerYear = $('#footerYear');
 const langBtns = $$('.lang-btn');
+const searchInput = $('#searchInput');
+const filterStatus = $('#filterStatus');
+const filterFuel = $('#filterFuel');
 
 // ================================================================
 //  LANGUAGE SYSTEM
@@ -52,30 +103,28 @@ function applyLanguage(lang) {
   currentLang = lang;
   localStorage.setItem('carRentalLang', lang);
 
-  // Set direction
   const dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.documentElement.dir = dir;
   document.documentElement.lang = lang;
 
-  // Update lang buttons
   langBtns.forEach(btn => {
     btn.classList.toggle('active', btn.dataset.lang === lang);
   });
 
-  // Translate elements with data-key attribute
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
     const value = getNestedValue(translations[lang], key);
     if (value) {
       if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
         el.placeholder = value;
+      } else if (el.tagName === 'OPTION') {
+        el.textContent = value;
       } else {
         el.textContent = value;
       }
     }
   });
 
-  // Translate option placeholder
   const placeholderOption = carSelect.querySelector('option[value=""]');
   if (placeholderOption) {
     const key = placeholderOption.dataset.key;
@@ -83,14 +132,12 @@ function applyLanguage(lang) {
     if (value) placeholderOption.textContent = value;
   }
 
-  // Re-render dynamic content
-  if (carsData.length) renderCars();
+  if (allCars.length) filterAndRenderCars();
   renderAbout();
   renderContact();
   populateCarSelect();
   updateModalContent();
 
-  // Update navbar brand
   const logo = document.querySelector('.nav-logo');
   if (logo) logo.textContent = lang === 'ar' ? 'تأجير سيارات' : lang === 'fr' ? 'Location Auto' : 'CarRental';
 }
@@ -141,30 +188,28 @@ const sectionObserver = new IntersectionObserver((entries) => {
 sections.forEach(section => sectionObserver.observe(section));
 
 // ================================================================
-//  GLOBAL IMAGE ERROR HANDLING
+//  FETCH CARS FROM GOOGLE SHEETS
 // ================================================================
-document.addEventListener('error', function (e) {
-  const target = e.target;
-  if (target.tagName === 'IMG') {
-    target.style.display = 'none';
-    const wrap = target.parentElement;
-    if (wrap && !wrap.querySelector('.img-fallback')) {
-      const fallback = document.createElement('div');
-      fallback.className = 'img-fallback';
-      fallback.textContent = '';
-      wrap.prepend(fallback);
-    }
-  }
-}, true);
-
-// ================================================================
-//  FETCH CARS
-// ================================================================
-async function loadCars() {
+async function fetchCars() {
   try {
-    const res = await fetch('cars.json');
-    carsData = await res.json();
-    renderCars();
+    const res = await fetch(API_URL);
+    const cars = await res.json();
+
+    // Parse each car: convert types, split image strings
+    allCars = cars.map(car => ({
+      id: Number(car.id),
+      name: String(car.name || ''),
+      price: String(car.price || '0'),
+      year: String(car.year || ''),
+      gear: String(car.gear || ''),
+      fuel: String(car.fuel || ''),
+      seats: String(car.seats || ''),
+      status: String(car.status || 'Available'),
+      images: car.images ? String(car.images).split(',').map(s => s.trim()).filter(Boolean) : [],
+      description: String(car.description || '')
+    }));
+
+    filterAndRenderCars();
     populateCarSelect();
   } catch (err) {
     carsGrid.innerHTML = `<p class="no-cars">${getNestedValue(translations[currentLang], 'cars.noCars') || 'No cars available.'}</p>`;
@@ -172,71 +217,129 @@ async function loadCars() {
 }
 
 // ================================================================
-//  RENDER CARS
+//  SEARCH & FILTER
 // ================================================================
-function renderCars() {
+function filterAndRenderCars() {
+  filteredCars = allCars.filter(car => {
+    const matchesSearch = !searchQuery || car.name.toLowerCase().includes(searchQuery);
+    const matchesStatus = statusFilter === 'all' || car.status.toLowerCase() === statusFilter;
+    const matchesFuel = fuelFilter === 'all' || car.fuel.toLowerCase() === fuelFilter;
+    return matchesSearch && matchesStatus && matchesFuel;
+  });
+
+  renderCars(filteredCars);
+}
+
+// Debounced search
+searchInput.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    searchQuery = searchInput.value.trim().toLowerCase();
+    filterAndRenderCars();
+  }, 200);
+});
+
+filterStatus.addEventListener('change', () => {
+  statusFilter = filterStatus.value;
+  filterAndRenderCars();
+});
+
+filterFuel.addEventListener('change', () => {
+  fuelFilter = filterFuel.value;
+  filterAndRenderCars();
+});
+
+// ================================================================
+//  RENDER CARS (with Document Fragment)
+// ================================================================
+function renderCars(cars) {
   const t = translations[currentLang].cars;
-  if (!carsData.length) {
+
+  if (!cars || !cars.length) {
     carsGrid.innerHTML = `<p class="no-cars">${t.noCars}</p>`;
     return;
   }
 
-  carsGrid.innerHTML = carsData.map(car => {
+  const fragment = document.createDocumentFragment();
+
+  cars.forEach(car => {
     const statusText = t[car.status.toLowerCase()] || car.status;
     const statusClass = car.status.toLowerCase();
     const mainImg = car.images[0] || '';
 
-    return `
-      <div class="car-card" data-car-id="${car.id}">
-        <div class="car-card-img-wrap">
-          <img src="${mainImg}" alt="${car.name}" class="car-card-img" loading="lazy">
+    const card = document.createElement('div');
+    card.className = 'car-card';
+    card.dataset.carId = car.id;
+
+    card.innerHTML = `
+      <div class="car-card-img-wrap">
+        <img src="${mainImg}" alt="${car.name}" class="car-card-img" loading="lazy">
+      </div>
+      <div class="car-card-body">
+        <div class="car-card-header">
+          <h3 class="car-card-name">${car.name}</h3>
+          <span class="car-card-price">${car.price} <small>${t.madPerDay}</small></span>
         </div>
-        <div class="car-card-body">
-          <div class="car-card-header">
-            <h3 class="car-card-name">${car.name}</h3>
-            <span class="car-card-price">${car.price} <small>${t.madPerDay}</small></span>
-          </div>
-          <div class="car-card-specs">
-            <span class="car-card-spec">📅 ${car.year}</span>
-            <span class="car-card-spec">⚙️ ${car.gear}</span>
-            <span class="car-card-spec">⛽ ${car.fuel}</span>
-            <span class="car-card-spec">👤 ${car.seats}</span>
-          </div>
-          <span class="car-card-status ${statusClass}">${statusText}</span>
+        <div class="car-card-specs">
+          <span class="car-card-spec">📅 ${car.year}</span>
+          <span class="car-card-spec">⚙️ ${car.gear}</span>
+          <span class="car-card-spec">⛽ ${car.fuel}</span>
+          <span class="car-card-spec">👤 ${car.seats}</span>
         </div>
+        <span class="car-card-status ${statusClass}">${statusText}</span>
       </div>
     `;
-  }).join('');
 
-  // Click to open modal
-  document.querySelectorAll('.car-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const id = parseInt(card.dataset.carId);
-      const car = carsData.find(c => c.id === id);
-      if (car) openModal(car);
-    });
+    fragment.appendChild(card);
   });
+
+  carsGrid.innerHTML = '';
+  carsGrid.appendChild(fragment);
 }
+
+// ================================================================
+//  CAR CARD CLICK — Event Delegation
+// ================================================================
+carsGrid.addEventListener('click', (e) => {
+  const card = e.target.closest('.car-card');
+  if (!card) return;
+  const id = parseInt(card.dataset.carId);
+  const car = allCars.find(c => c.id === id);
+  if (car) openModal(car);
+});
 
 // ================================================================
 //  CAR MODAL
 // ================================================================
 function openModal(car) {
-  currentCarImages = [...car.images];
+  currentCar = car;
+  currentCarImages = car.images && car.images.length ? [...car.images] : [];
   currentImageIndex = 0;
 
   modal.dataset.carId = car.id;
   updateModalContent(car);
 
+  // Preload all images for instant gallery switching
+  preloadImages(currentCarImages);
+
   modal.classList.add('open');
   document.body.style.overflow = 'hidden';
 }
 
+function preloadImages(images) {
+  images.forEach(src => {
+    if (!imgCache.has(src)) {
+      const img = new Image();
+      img.src = src;
+      imgCache.set(src, img);
+    }
+  });
+}
+
 function updateModalContent(car) {
-  // If called without argument, find the car from modal dataset
   if (!car) {
     const id = parseInt(modal.dataset.carId);
-    car = carsData.find(c => c.id === id);
+    car = allCars.find(c => c.id === id);
     if (!car) return;
   }
 
@@ -244,10 +347,13 @@ function updateModalContent(car) {
   const statusText = t[car.status.toLowerCase()] || car.status;
   const statusClass = car.status.toLowerCase();
 
-  modalImage.src = currentCarImages[currentImageIndex] || '';
-  modalImage.alt = car.name;
-  modalImage.onerror = null;
-  modalImage.style.display = '';
+  // Fade out then update image
+  modalImage.classList.add('fade');
+  setTimeout(() => {
+    modalImage.src = currentCarImages[currentImageIndex] || '';
+    modalImage.alt = car.name;
+    modalImage.classList.remove('fade');
+  }, 150);
 
   modalName.textContent = car.name;
   modalPrice.textContent = car.price;
@@ -267,19 +373,26 @@ function updateModalContent(car) {
 }
 
 function updateGalleryImage() {
+  if (!currentCarImages.length) return;
   const t = translations[currentLang].cars;
-  modalImage.src = currentCarImages[currentImageIndex];
-  galleryCounter.textContent = `${t.image} ${currentImageIndex + 1} ${t.of} ${currentCarImages.length}`;
+
+  // Fade transition
+  modalImage.classList.add('fade');
+  setTimeout(() => {
+    modalImage.src = currentCarImages[currentImageIndex];
+    modalImage.classList.remove('fade');
+    galleryCounter.textContent = `${t.image} ${currentImageIndex + 1} ${t.of} ${currentCarImages.length}`;
+  }, 150);
 }
 
 galleryPrev.addEventListener('click', () => {
-  if (currentCarImages.length === 0) return;
+  if (!currentCarImages.length) return;
   currentImageIndex = (currentImageIndex - 1 + currentCarImages.length) % currentCarImages.length;
   updateGalleryImage();
 });
 
 galleryNext.addEventListener('click', () => {
-  if (currentCarImages.length === 0) return;
+  if (!currentCarImages.length) return;
   currentImageIndex = (currentImageIndex + 1) % currentCarImages.length;
   updateGalleryImage();
 });
@@ -289,19 +402,25 @@ modal.addEventListener('click', (e) => {
   if (e.target === modal) closeModal();
 });
 
+// Keyboard support for modal
+document.addEventListener('keydown', (e) => {
+  if (!modal.classList.contains('open')) return;
+  if (e.key === 'Escape') closeModal();
+  if (e.key === 'ArrowLeft') galleryPrev.click();
+  if (e.key === 'ArrowRight') galleryNext.click();
+});
+
 function closeModal() {
   modal.classList.remove('open');
   document.body.style.overflow = '';
 }
 
-// Modal Book Now button
 modalBookBtn.addEventListener('click', () => {
   const id = parseInt(modal.dataset.carId);
-  const car = carsData.find(c => c.id === id);
+  const car = allCars.find(c => c.id === id);
   if (car) {
     closeModal();
-    // Scroll to booking and select car
-    document.querySelector('#booking').scrollIntoView({ behavior: 'smooth' });
+    $('#booking').scrollIntoView({ behavior: 'smooth' });
     setTimeout(() => {
       carSelect.value = car.id;
     }, 500);
@@ -326,7 +445,7 @@ function renderAbout() {
   const servicesGrid = $('#servicesGrid');
   servicesGrid.innerHTML = t.servicesItems.map(item => `
     <div class="about-card">
-      <div class="about-card-icon"></div>
+      <div class="about-card-icon">🚗</div>
       <h4>${item.title}</h4>
       <p>${item.desc}</p>
     </div>
@@ -361,18 +480,18 @@ function renderContact() {
 // ================================================================
 function populateCarSelect() {
   const currentValue = carSelect.value;
-  const placeholder = carSelect.querySelector('option[value=""]');
-  const optionsHTML = carsData
+  const optionsHTML = allCars
     .filter(car => car.status.toLowerCase() === 'available')
     .map(car => `<option value="${car.id}">${car.name} - ${car.price} MAD/day</option>`)
     .join('');
 
-  carSelect.innerHTML = `<option value="">${getNestedValue(translations[currentLang], 'booking.placeholderCar') || 'Choose a car...'}</option>` + optionsHTML;
+  const placeholder = getNestedValue(translations[currentLang], 'booking.placeholderCar') || 'Choose a car...';
+  carSelect.innerHTML = `<option value="">${placeholder}</option>` + optionsHTML;
   if (currentValue) carSelect.value = currentValue;
 }
 
 // ================================================================
-//  BOOKING FORM - WHATSAPP
+//  BOOKING FORM — WHATSAPP
 // ================================================================
 bookingForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -393,7 +512,7 @@ bookingForm.addEventListener('submit', (e) => {
     return;
   }
 
-  const car = carsData.find(c => c.id == carId);
+  const car = allCars.find(c => c.id == carId);
   const carName = car ? car.name : 'N/A';
 
   const whatsappMessage = `New car rental request:
@@ -451,7 +570,6 @@ function setMinDates() {
   if (pickupDate) pickupDate.min = today;
   if (returnDate) returnDate.min = today;
 
-  // Auto-set return date min when pickup date changes
   if (pickupDate && returnDate) {
     pickupDate.addEventListener('change', () => {
       returnDate.min = pickupDate.value || today;
@@ -468,10 +586,33 @@ function setMinDates() {
 footerYear.textContent = new Date().getFullYear();
 
 // ================================================================
+//  GLOBAL IMAGE ERROR HANDLING
+// ================================================================
+document.addEventListener('error', function (e) {
+  const target = e.target;
+  if (target.tagName === 'IMG') {
+    target.style.display = 'none';
+    const wrap = target.parentElement;
+    if (wrap && !wrap.querySelector('.img-fallback')) {
+      const fallback = document.createElement('div');
+      fallback.className = 'img-fallback';
+      fallback.textContent = '🚗';
+      wrap.prepend(fallback);
+    }
+  }
+}, true);
+
+// ================================================================
+//  PASSIVE SCROLL LISTENER (for performance)
+// ================================================================
+// Only add if we need custom scroll behavior in the future
+// window.addEventListener('scroll', handler, { passive: true });
+
+// ================================================================
 //  INIT
 // ================================================================
 document.addEventListener('DOMContentLoaded', () => {
   applyLanguage(currentLang);
-  loadCars();
+  fetchCars();
   setMinDates();
 });

@@ -52,6 +52,21 @@
         <h2 class="section-title" data-key="cars.title">Our Fleet</h2>
         <p class="section-desc" data-key="cars.description">Choose from our wide range of vehicles</p>
       </div>
+      <div class="cars-toolbar">
+        <input type="text" id="searchInput" class="search-input" data-key="cars.searchPlaceholder" placeholder="Search cars...">
+        <select id="filterStatus" class="filter-select">
+          <option value="all" data-key="cars.filterAll">All</option>
+          <option value="available" data-key="cars.available">Available</option>
+          <option value="rented" data-key="cars.rented">Rented</option>
+          <option value="unavailable" data-key="cars.unavailable">Unavailable</option>
+        </select>
+        <select id="filterFuel" class="filter-select">
+          <option value="all" data-key="cars.filterAllFuels">All Fuels</option>
+          <option value="Diesel">Diesel</option>
+          <option value="Gasoline">Gasoline</option>
+          <option value="Hybrid">Hybrid</option>
+        </select>
+      </div>
       <div class="cars-grid" id="carsGrid"></div>
     </div>
   </section>

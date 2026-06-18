@@ -33,7 +33,10 @@ const translations = {
       seats: "Seats",
       status: "Status",
       description: "Description",
-      noCars: "No cars available at the moment."
+      noCars: "No cars available at the moment.",
+      searchPlaceholder: "Search cars...",
+      filterAll: "All",
+      filterAllFuels: "All Fuels"
     },
     booking: {
       title: "Book a Car",
@@ -129,7 +132,10 @@ const translations = {
       seats: "Places",
       status: "Statut",
       description: "Description",
-      noCars: "Aucune voiture disponible pour le moment."
+      noCars: "Aucune voiture disponible pour le moment.",
+      searchPlaceholder: "Rechercher des voitures...",
+      filterAll: "Tous",
+      filterAllFuels: "Tous les Carburants"
     },
     booking: {
       title: "Réserver une Voiture",
@@ -225,7 +231,10 @@ const translations = {
       seats: "المقاعد",
       status: "الحالة",
       description: "الوصف",
-      noCars: "لا توجد سيارات متاحة حالياً."
+      noCars: "لا توجد سيارات متاحة حالياً.",
+      searchPlaceholder: "ابحث عن سيارات...",
+      filterAll: "الكل",
+      filterAllFuels: "جميع أنواع الوقود"
     },
     booking: {
       title: "احجز سيارة",
