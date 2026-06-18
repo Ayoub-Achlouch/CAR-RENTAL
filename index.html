@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Car Rental</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ====== NAVBAR ====== -->
+  <nav class="navbar" id="navbar">
+    <div class="container nav-container">
+      <a href="#home" class="nav-logo">CarRental</a>
+      <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+        <span></span><span></span><span></span>
+      </button>
+      <ul class="nav-menu" id="navMenu">
+        <li><a href="#home" class="nav-link active" data-nav="home">Home</a></li>
+        <li><a href="#cars" class="nav-link" data-nav="cars">Cars</a></li>
+        <li><a href="#booking" class="nav-link" data-nav="booking">Booking</a></li>
+        <li><a href="#about" class="nav-link" data-nav="about">About</a></li>
+        <li><a href="#contact" class="nav-link" data-nav="contact">Contact</a></li>
+        <li><a href="#location" class="nav-link" data-nav="location">Location</a></li>
+        <!-- Language Switcher -->
+        <li class="lang-switcher">
+          <button class="lang-btn active" data-lang="en">EN</button>
+          <button class="lang-btn" data-lang="fr">FR</button>
+          <button class="lang-btn" data-lang="ar">AR</button>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- ====== HOME SECTION ====== -->
+  <section class="section hero" id="home">
+    <div class="hero-overlay"></div>
+    <div class="container hero-content">
+      <h1 class="hero-title" data-key="home.title">Rent a Car Today</h1>
+      <p class="hero-desc" data-key="home.description">Explore our fleet of well-maintained vehicles at the best prices.</p>
+      <div class="hero-buttons">
+        <a href="#cars" class="btn btn-primary" data-key="home.viewCars">View Cars</a>
+        <a href="#booking" class="btn btn-secondary" data-key="home.bookNow">Book Now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== CARS SECTION ====== -->
+  <section class="section" id="cars">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" data-key="cars.title">Our Fleet</h2>
+        <p class="section-desc" data-key="cars.description">Choose from our wide range of vehicles</p>
+      </div>
+      <div class="cars-grid" id="carsGrid"></div>
+    </div>
+  </section>
+
+  <!-- ====== BOOKING SECTION ====== -->
+  <section class="section" id="booking">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" data-key="booking.title">Book a Car</h2>
+        <p class="section-desc" data-key="booking.description">Fill in the details below to reserve your vehicle</p>
+      </div>
+      <form class="booking-form" id="bookingForm">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="fullName" data-key="booking.fullName">Full Name</label>
+            <input type="text" id="fullName" required>
+          </div>
+          <div class="form-group">
+            <label for="phone" data-key="booking.phone">Phone</label>
+            <input type="tel" id="phone" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="email" data-key="booking.email">Email</label>
+            <input type="email" id="email" required>
+          </div>
+          <div class="form-group">
+            <label for="carSelect" data-key="booking.selectCar">Select a car</label>
+            <select id="carSelect" required>
+              <option value="" data-key="booking.placeholderCar">Choose a car...</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pickupDate" data-key="booking.pickupDate">Pickup Date</label>
+            <input type="date" id="pickupDate" required>
+          </div>
+          <div class="form-group">
+            <label for="pickupTime" data-key="booking.pickupTime">Pickup Time</label>
+            <input type="time" id="pickupTime" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="returnDate" data-key="booking.returnDate">Return Date</label>
+            <input type="date" id="returnDate" required>
+          </div>
+          <div class="form-group">
+            <label for="returnTime" data-key="booking.returnTime">Return Time</label>
+            <input type="time" id="returnTime" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pickupLocation" data-key="booking.location">Pickup Location</label>
+            <input type="text" id="pickupLocation" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="message" data-key="booking.message">Message (optional)</label>
+          <textarea id="message" rows="3"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-submit" data-key="booking.submit">Book Now</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ====== ABOUT SECTION ====== -->
+  <section class="section" id="about">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" data-key="about.title">About Us</h2>
+        <p class="section-desc" data-key="about.description">We are a trusted car rental company dedicated to providing reliable vehicles.</p>
+      </div>
+      <div class="about-content">
+        <div class="about-block">
+          <h3 data-key="about.whyTitle">Why Choose Us</h3>
+          <div class="about-grid" id="whyGrid"></div>
+        </div>
+        <div class="about-block">
+          <h3 data-key="about.servicesTitle">Our Services</h3>
+          <div class="about-grid" id="servicesGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== CONTACT SECTION ====== -->
+  <section class="section" id="contact">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" data-key="contact.title">Contact Us</h2>
+      </div>
+      <div class="contact-grid" id="contactGrid"></div>
+    </div>
+  </section>
+
+  <!-- ====== LOCATION SECTION ====== -->
+  <section class="section" id="location">
+    <div class="container">
+      <div class="section-header">
+        <h2 class="section-title" data-key="location.title">Our Location</h2>
+      </div>
+      <div class="map-container">
+        <!-- ================================================================
+          HOW TO CHANGE MAP LOCATION:
+          1. Go to https://maps.google.com
+          2. Search for your location
+          3. Click "Share" then "Embed a map"
+          4. Copy the iframe src URL
+          5. Replace the src below with your URL
+          ================================================================ -->
+        <iframe
+          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d106376.28656042101!2d-7.670033145239671!3d33.57215751002499!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0xda7cd4778aa113b%3A0xb06c1d84f310fd3!2sCasablanca%2C%20Morocco!5e0!3m2!1sen!2s!4v1690000000000"
+          width="100%"
+          height="400"
+          style="border:0; border-radius: 12px;"
+          allowfullscreen=""
+          loading="lazy"
+          referrerpolicy="no-referrer-when-downgrade"
+          title="Office Location">
+        </iframe>
+        <p class="map-address" data-key="location.address">123 Avenue Mohammed V, Casablanca, Morocco</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ====== FOOTER ====== -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <p>&copy; <span id="footerYear">2024</span> CarRental — <span data-key="footer.rights">All rights reserved.</span></p>
+    </div>
+  </footer>
+
+  <!-- ====== CAR MODAL ====== -->
+  <div class="modal-overlay" id="carModal">
+    <div class="modal-content">
+      <button class="modal-close" id="modalClose">&times;</button>
+      <div class="modal-body">
+        <div class="modal-gallery">
+          <img id="modalImage" src="" alt="Car">
+          <div class="gallery-controls">
+            <button class="gallery-btn" id="galleryPrev">&lt;</button>
+            <span id="galleryCounter">1 / 2</span>
+            <button class="gallery-btn" id="galleryNext">&gt;</button>
+          </div>
+        </div>
+        <div class="modal-info">
+          <h2 id="modalName"></h2>
+          <p class="modal-price"><span id="modalPrice"></span> <span data-key="cars.madPerDay">MAD/day</span></p>
+          <div class="modal-specs" id="modalSpecs"></div>
+          <p class="modal-status" id="modalStatus"></p>
+          <p class="modal-desc" id="modalDesc"></p>
+          <button class="btn btn-primary" id="modalBookBtn" data-key="cars.bookNow">Book Now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== TOAST ====== -->
+  <div class="toast" id="toast"></div>
+
+  <script src="translations.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
